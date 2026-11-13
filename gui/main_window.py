@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, ttk, simpledialog
 
 from dsp.reader import Reader
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -17,8 +17,6 @@ class DSPApp:
         self.root.minsize(1000, 650)
 
         self.signals = []
-
-
         self.display_mode = tk.StringVar(value="Discrete")
 
         self.create_gui()
@@ -28,19 +26,13 @@ class DSPApp:
         self.root.columnconfigure(1, weight=1)
         self.root.rowconfigure(0, weight=1)
 
-
         menu_bar = tk.Menu(self.root)
 
-        signal_generation_menu = tk.Menu(
-            menu_bar,
-            tearoff=0
-        )
-
+        signal_generation_menu = tk.Menu(menu_bar, tearoff=0)
         signal_generation_menu.add_command(
             label="Sine Wave",
             command=self.open_sine_generation
         )
-
         signal_generation_menu.add_command(
             label="Cosine Wave",
             command=self.open_cosine_generation
@@ -50,70 +42,40 @@ class DSPApp:
             label="Signal Generation",
             menu=signal_generation_menu
         )
-
         self.root.config(menu=menu_bar)
 
-
-        control_frame = ttk.Frame(
-            self.root,
-            padding=15
-        )
-
-        control_frame.grid(
-            row=0,
-            column=0,
-            sticky="ns"
-        )
-
+        control_frame = ttk.Frame(self.root, padding=15)
+        control_frame.grid(row=0, column=0, sticky="ns")
 
         title = ttk.Label(
             control_frame,
             text="DSP Signal Processing",
             font=("Arial", 16, "bold")
         )
-
-        title.pack(
-            pady=(0, 20)
-        )
-
+        title.pack(pady=(0, 20))
 
         input_frame = ttk.LabelFrame(
             control_frame,
             text="Signal Input",
             padding=10
         )
-
-        input_frame.pack(
-            fill="x",
-            pady=5
-        )
+        input_frame.pack(fill="x", pady=5)
 
         self.load_button = ttk.Button(
             input_frame,
             text="Load Signal",
             command=self.load_signal
         )
-
-        self.load_button.pack(
-            fill="x",
-            pady=4
-        )
+        self.load_button.pack(fill="x", pady=4)
 
         self.load_multiple_button = ttk.Button(
             input_frame,
             text="Load Multiple Signals",
             command=self.load_multiple_signals
         )
+        self.load_multiple_button.pack(fill="x", pady=4)
 
-        self.load_multiple_button.pack(
-            fill="x",
-            pady=4
-        )
-
-        ttk.Label(
-            input_frame,
-            text="Loaded Signals:"
-        ).pack(
+        ttk.Label(input_frame, text="Loaded Signals:").pack(
             anchor="w",
             pady=(10, 3)
         )
@@ -124,22 +86,14 @@ class DSPApp:
             width=28,
             selectmode=tk.EXTENDED
         )
-
-        self.signal_listbox.pack(
-            fill="x"
-        )
-
+        self.signal_listbox.pack(fill="x")
 
         display_frame = ttk.LabelFrame(
             control_frame,
             text="Display Representation",
             padding=10
         )
-
-        display_frame.pack(
-            fill="x",
-            pady=10
-        )
+        display_frame.pack(fill="x", pady=10)
 
         self.discrete_radio = ttk.Radiobutton(
             display_frame,
@@ -147,11 +101,7 @@ class DSPApp:
             variable=self.display_mode,
             value="Discrete"
         )
-
-        self.discrete_radio.pack(
-            anchor="w",
-            pady=2
-        )
+        self.discrete_radio.pack(anchor="w", pady=2)
 
         self.continuous_radio = ttk.Radiobutton(
             display_frame,
@@ -159,127 +109,72 @@ class DSPApp:
             variable=self.display_mode,
             value="Continuous"
         )
-
-        self.continuous_radio.pack(
-            anchor="w",
-            pady=2
-        )
-
+        self.continuous_radio.pack(anchor="w", pady=2)
 
         operations_frame = ttk.LabelFrame(
             control_frame,
             text="Operations",
             padding=10
         )
-
-        operations_frame.pack(
-            fill="x",
-            pady=10
-        )
-
+        operations_frame.pack(fill="x", pady=10)
 
         self.display_button = ttk.Button(
             operations_frame,
             text="Display Selected Signal",
             command=self.display_signal
         )
-
-        self.display_button.pack(
-            fill="x",
-            pady=3
-        )
-
+        self.display_button.pack(fill="x", pady=3)
 
         self.add_button = ttk.Button(
             operations_frame,
             text="Add Signals",
             command=self.add_signals
         )
+        self.add_button.pack(fill="x", pady=3)
 
-        self.add_button.pack(
-            fill="x",
-            pady=3
-        )
-
-
-        ttk.Label(
-            operations_frame,
-            text="Constant:"
-        ).pack(
+        ttk.Label(operations_frame, text="Constant:").pack(
             anchor="w",
             pady=(10, 2)
         )
 
-        self.constant_entry = ttk.Entry(
-            operations_frame
-        )
-
-        self.constant_entry.pack(
-            fill="x"
-        )
+        self.constant_entry = ttk.Entry(operations_frame)
+        self.constant_entry.pack(fill="x")
 
         self.multiply_button = ttk.Button(
             operations_frame,
             text="Multiply Signal",
             command=self.multiply_signal
         )
-
-        self.multiply_button.pack(
-            fill="x",
-            pady=3
-        )
-
+        self.multiply_button.pack(fill="x", pady=3)
 
         self.subtract_button = ttk.Button(
             operations_frame,
             text="Subtract Signals",
             command=self.subtract_signals
         )
+        self.subtract_button.pack(fill="x", pady=3)
 
-        self.subtract_button.pack(
-            fill="x",
-            pady=3
-        )
-
-
-        ttk.Label(
-            operations_frame,
-            text="Shift (k):"
-        ).pack(
+        ttk.Label(operations_frame, text="Shift (k):").pack(
             anchor="w",
             pady=(10, 2)
         )
 
-        self.shift_entry = ttk.Entry(
-            operations_frame
-        )
-
-        self.shift_entry.pack(
-            fill="x"
-        )
+        self.shift_entry = ttk.Entry(operations_frame)
+        self.shift_entry.pack(fill="x")
 
         self.shift_button = ttk.Button(
             operations_frame,
             text="Delay / Advance",
             command=self.shift_signal
         )
-
-        self.shift_button.pack(
-            fill="x",
-            pady=3
-        )
-
+        self.shift_button.pack(fill="x", pady=3)
 
         self.fold_button = ttk.Button(
             operations_frame,
             text="Fold Signal",
             command=self.fold_signal
         )
-
-        self.fold_button.pack(
-            fill="x",
-            pady=3
-        )
+        self.fold_button.pack(fill="x", pady=3)
 
         self.quantize_button = ttk.Button(
             operations_frame,
@@ -288,78 +183,66 @@ class DSPApp:
         )
         self.quantize_button.pack(fill="x", pady=3)
 
+        # ============================================================
+        # TASK 4 - MOVING AVERAGE, DERIVATIVES, AND CONVOLUTION
+        # ============================================================
+
+        self.moving_average_button = ttk.Button(
+            operations_frame,
+            text="Moving Average",
+            command=self.apply_moving_average
+        )
+        self.moving_average_button.pack(fill="x", pady=3)
+
+        self.first_derivative_button = ttk.Button(
+            operations_frame,
+            text="First Derivative",
+            command=self.apply_first_derivative
+        )
+        self.first_derivative_button.pack(fill="x", pady=3)
+
+        self.second_derivative_button = ttk.Button(
+            operations_frame,
+            text="Second Derivative",
+            command=self.apply_second_derivative
+        )
+        self.second_derivative_button.pack(fill="x", pady=3)
+
+        self.convolution_button = ttk.Button(
+            operations_frame,
+            text="Convolve Signals",
+            command=self.apply_convolution
+        )
+        self.convolution_button.pack(fill="x", pady=3)
 
         self.clear_button = ttk.Button(
             control_frame,
             text="Clear Plot",
             command=self.clear_plot
         )
-
-        self.clear_button.pack(
-            fill="x",
-            pady=(15, 5)
-        )
-
+        self.clear_button.pack(fill="x", pady=(15, 5))
 
         self.exit_button = ttk.Button(
             control_frame,
             text="Exit",
             command=self.root.destroy
         )
+        self.exit_button.pack(fill="x")
 
-        self.exit_button.pack(
-            fill="x"
-        )
+        plot_frame = ttk.Frame(self.root, padding=10)
+        plot_frame.grid(row=0, column=1, sticky="nsew")
+        plot_frame.rowconfigure(0, weight=1)
+        plot_frame.columnconfigure(0, weight=1)
 
-        plot_frame = ttk.Frame(
-            self.root,
-            padding=10
-        )
-
-        plot_frame.grid(
-            row=0,
-            column=1,
-            sticky="nsew"
-        )
-
-        plot_frame.rowconfigure(
-            0,
-            weight=1
-        )
-
-        plot_frame.columnconfigure(
-            0,
-            weight=1
-        )
-
-        self.figure = Figure(
-            figsize=(8, 6),
-            dpi=100
-        )
-
+        self.figure = Figure(figsize=(8, 6), dpi=100)
         self.ax = self.figure.add_subplot(111)
 
-        self.ax.set_title(
-            "Signal"
-        )
+        self.ax.set_title("Signal")
+        self.ax.set_xlabel("n")
+        self.ax.set_ylabel("Amplitude")
+        self.ax.grid(True)
 
-        self.ax.set_xlabel(
-            "n"
-        )
-
-        self.ax.set_ylabel(
-            "Amplitude"
-        )
-
-        self.ax.grid(
-            True
-        )
-
-        self.canvas = FigureCanvasTkAgg(
-            self.figure,
-            master=plot_frame
-        )
-
+        self.canvas = FigureCanvasTkAgg(self.figure, master=plot_frame)
         self.canvas.get_tk_widget().grid(
             row=0,
             column=0,
@@ -383,14 +266,14 @@ class DSPApp:
         if not file_path:
             return
 
-        signal = Reader.read_signal(file_path)
+        try:
+            signal = Reader.read_signal(file_path)
+        except Exception as error:
+            messagebox.showerror("Load Error", str(error))
+            return
 
         self.signals.append(signal)
-
-        self.signal_listbox.insert(
-            tk.END,
-            signal.name
-        )
+        self.signal_listbox.insert(tk.END, signal.name)
 
     # ================================================================
     # TASK 1 - LOAD MULTIPLE SIGNALS
@@ -410,15 +293,17 @@ class DSPApp:
             return
 
         for file_path in file_paths:
-
-            signal = Reader.read_signal(file_path)
+            try:
+                signal = Reader.read_signal(file_path)
+            except Exception as error:
+                messagebox.showerror(
+                    "Load Error",
+                    f"Could not load:\n{file_path}\n\n{error}"
+                )
+                continue
 
             self.signals.append(signal)
-
-            self.signal_listbox.insert(
-                tk.END,
-                signal.name
-            )
+            self.signal_listbox.insert(tk.END, signal.name)
 
     # ================================================================
     # TASK 1 + TASK 2 - DISPLAY SIGNAL
@@ -429,35 +314,26 @@ class DSPApp:
         selected_indices = self.signal_listbox.curselection()
 
         if not selected_indices:
-
             messagebox.showwarning(
                 "No Selection",
                 "Please select one or two signals."
             )
-
             return
 
-
         if len(selected_indices) > 2:
-
             messagebox.showwarning(
                 "Too Many Signals",
                 "Please select a maximum of two signals."
             )
-
             return
 
         selected_signals = [
-            self.signals[index]
-            for index in selected_indices
+            self.signals[index] for index in selected_indices
         ]
 
-        # Clear once before displaying the selected signals
         self.ax.clear()
 
-        # Display selected signals
         for signal in selected_signals:
-
             Plotter.plot_signal(
                 ax=self.ax,
                 canvas=self.canvas,
@@ -472,7 +348,6 @@ class DSPApp:
         self.ax.set_ylabel("Amplitude")
         self.ax.grid(True)
         self.ax.legend()
-
         self.canvas.draw()
 
     # ================================================================
@@ -484,32 +359,19 @@ class DSPApp:
         selected_indices = self.signal_listbox.curselection()
 
         if len(selected_indices) < 2:
-
             messagebox.showwarning(
                 "Insufficient Selection",
                 "Please select at least two signals to add."
             )
-
             return
 
-        result_signal = self.signals[
-            selected_indices[0]
-        ]
+        result_signal = self.signals[selected_indices[0]]
 
         for idx in selected_indices[1:]:
+            result_signal = result_signal.addition(self.signals[idx])
 
-            result_signal = result_signal.addition(
-                self.signals[idx]
-            )
-
-        self.signals.append(
-            result_signal
-        )
-
-        self.signal_listbox.insert(
-            tk.END,
-            result_signal.name
-        )
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
 
         Plotter.plot_signal(
             ax=self.ax,
@@ -528,41 +390,25 @@ class DSPApp:
         selected_indices = self.signal_listbox.curselection()
 
         if not selected_indices:
-
             messagebox.showwarning(
                 "No Selection",
                 "Please select a signal to multiply."
             )
-
             return
 
         try:
-
-            constant = float(
-                self.constant_entry.get()
-            )
-
+            constant = float(self.constant_entry.get())
         except ValueError:
-
             messagebox.showwarning(
                 "Invalid Constant",
                 "Please enter a valid numeric constant."
             )
-
             return
 
-        result_signal = self.signals[
-            selected_indices[0]
-        ].multiply(constant)
+        result_signal = self.signals[selected_indices[0]].multiply(constant)
 
-        self.signals.append(
-            result_signal
-        )
-
-        self.signal_listbox.insert(
-            tk.END,
-            result_signal.name
-        )
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
 
         Plotter.plot_signal(
             ax=self.ax,
@@ -581,34 +427,19 @@ class DSPApp:
         selected_indices = self.signal_listbox.curselection()
 
         if len(selected_indices) < 2:
-
             messagebox.showwarning(
                 "Insufficient Selection",
                 "Please select two signals to subtract."
             )
-
             return
 
-        sig1 = self.signals[
-            selected_indices[0]
-        ]
+        sig1 = self.signals[selected_indices[0]]
+        sig2 = self.signals[selected_indices[1]]
 
-        sig2 = self.signals[
-            selected_indices[1]
-        ]
-
-        # EDITED:
-        # Fixed method call name to match dsp/signal.py
         result_signal = sig1.substract(sig2)
 
-        self.signals.append(
-            result_signal
-        )
-
-        self.signal_listbox.insert(
-            tk.END,
-            result_signal.name
-        )
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
 
         Plotter.plot_signal(
             ax=self.ax,
@@ -627,41 +458,25 @@ class DSPApp:
         selected_indices = self.signal_listbox.curselection()
 
         if not selected_indices:
-
             messagebox.showwarning(
                 "No Selection",
                 "Please select a signal to shift."
             )
-
             return
 
         try:
-
-            k = int(
-                self.shift_entry.get()
-            )
-
+            k = int(self.shift_entry.get())
         except ValueError:
-
             messagebox.showwarning(
                 "Invalid Shift",
                 "Please enter a valid integer for shift k."
             )
-
             return
 
-        result_signal = self.signals[
-            selected_indices[0]
-        ].shift_signal(k)
+        result_signal = self.signals[selected_indices[0]].shift_signal(k)
 
-        self.signals.append(
-            result_signal
-        )
-
-        self.signal_listbox.insert(
-            tk.END,
-            result_signal.name
-        )
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
 
         Plotter.plot_signal(
             ax=self.ax,
@@ -680,26 +495,16 @@ class DSPApp:
         selected_indices = self.signal_listbox.curselection()
 
         if not selected_indices:
-
             messagebox.showwarning(
                 "No Selection",
                 "Please select a signal to fold."
             )
-
             return
 
-        result_signal = self.signals[
-            selected_indices[0]
-        ].fold()
+        result_signal = self.signals[selected_indices[0]].fold()
 
-        self.signals.append(
-            result_signal
-        )
-
-        self.signal_listbox.insert(
-            tk.END,
-            result_signal.name
-        )
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
 
         Plotter.plot_signal(
             ax=self.ax,
@@ -709,164 +514,80 @@ class DSPApp:
             signal_type=self.display_mode.get()
         )
 
+    # ================================================================
+    # TASK 2 - SIGNAL GENERATION
+    # ================================================================
 
     def open_sine_generation(self):
-
-        self.open_generation_window(
-            "Sine"
-        )
-
+        self.open_generation_window("Sine")
 
     def open_cosine_generation(self):
-
-        self.open_generation_window(
-            "Cosine"
-        )
-
-
+        self.open_generation_window("Cosine")
 
     def open_generation_window(self, signal_type):
 
-        window = tk.Toplevel(
-            self.root
-        )
-
-        window.title(
-            f"Generate {signal_type} Wave"
-        )
-
-        window.geometry(
-            "400x500"
-        )
-
-        window.resizable(
-            False,
-            False
-        )
-
+        window = tk.Toplevel(self.root)
+        window.title(f"Generate {signal_type} Wave")
+        window.geometry("400x500")
+        window.resizable(False, False)
 
         ttk.Label(
             window,
             text="Signal Generation",
             font=("Arial", 15, "bold")
-        ).pack(
-            pady=(15, 5)
-        )
-
-
+        ).pack(pady=(15, 5))
 
         type_frame = ttk.LabelFrame(
             window,
             text="Signal Type",
             padding=10
         )
+        type_frame.pack(fill="x", padx=20, pady=10)
 
-        type_frame.pack(
-            fill="x",
-            padx=20,
-            pady=10
-        )
-
-        signal_type_var = tk.StringVar(
-            value=signal_type
-        )
+        signal_type_var = tk.StringVar(value=signal_type)
 
         ttk.Radiobutton(
             type_frame,
             text="Sine",
             variable=signal_type_var,
             value="Sine"
-        ).pack(
-            side="left",
-            padx=30
-        )
+        ).pack(side="left", padx=30)
 
         ttk.Radiobutton(
             type_frame,
             text="Cosine",
             variable=signal_type_var,
             value="Cosine"
-        ).pack(
-            side="left",
-            padx=30
-        )
+        ).pack(side="left", padx=30)
 
-
-
-        ttk.Label(
-            window,
-            text="Amplitude (A):"
-        ).pack(
+        ttk.Label(window, text="Amplitude (A):").pack(
             anchor="w",
             padx=20,
             pady=(10, 3)
         )
-
-        amplitude_entry = ttk.Entry(
-            window
-        )
-
-        amplitude_entry.pack(
-            fill="x",
-            padx=20
-        )
-
+        amplitude_entry = ttk.Entry(window)
+        amplitude_entry.pack(fill="x", padx=20)
 
         ttk.Label(
             window,
             text="Phase Shift (θ) in radians:"
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 3)
-        )
-
-        phase_entry = ttk.Entry(
-            window
-        )
-
-        phase_entry.pack(
-            fill="x",
-            padx=20
-        )
-
+        ).pack(anchor="w", padx=20, pady=(10, 3))
+        phase_entry = ttk.Entry(window)
+        phase_entry.pack(fill="x", padx=20)
 
         ttk.Label(
             window,
             text="Analog Frequency (F) Hz:"
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 3)
-        )
-
-        frequency_entry = ttk.Entry(
-            window
-        )
-
-        frequency_entry.pack(
-            fill="x",
-            padx=20
-        )
-
+        ).pack(anchor="w", padx=20, pady=(10, 3))
+        frequency_entry = ttk.Entry(window)
+        frequency_entry.pack(fill="x", padx=20)
 
         ttk.Label(
             window,
             text="Sampling Frequency (Fs) Hz:"
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 3)
-        )
-
-        sampling_frequency_entry = ttk.Entry(
-            window
-        )
-
-        sampling_frequency_entry.pack(
-            fill="x",
-            padx=20
-        )
+        ).pack(anchor="w", padx=20, pady=(10, 3))
+        sampling_frequency_entry = ttk.Entry(window)
+        sampling_frequency_entry.pack(fill="x", padx=20)
 
         # ============================================================
         # GENERATE BUTTON
@@ -874,49 +595,35 @@ class DSPApp:
 
         def generate():
 
-
             try:
-
-                a = float(
-                    amplitude_entry.get()
-                )
-
-                theta = float(
-                    phase_entry.get()
-                )
-
-                f = float(
-                    frequency_entry.get()
-                )
-
-                fs = float(
-                    sampling_frequency_entry.get()
-                )
-
+                a = float(amplitude_entry.get())
+                theta = float(phase_entry.get())
+                f = float(frequency_entry.get())
+                fs = float(sampling_frequency_entry.get())
             except ValueError:
-
                 messagebox.showerror(
                     "Invalid Input",
                     "Please enter valid numeric values."
                 )
-
                 return
 
+            if f < 0 or fs <= 0:
+                messagebox.showerror(
+                    "Invalid Frequency",
+                    "Frequency must be non-negative and sampling frequency must be positive."
+                )
+                return
 
             if fs < 2 * f:
-
                 messagebox.showerror(
                     "Sampling Theorem Violation",
                     "Sampling frequency Fs must be at least twice the analog frequency F."
                 )
-
                 return
-
 
             selected_type = signal_type_var.get()
 
             if selected_type == "Sine":
-
                 signal = Signal.sine_signal(
                     amplitude=a,
                     phase=theta,
@@ -924,9 +631,7 @@ class DSPApp:
                     sampling_frequency=fs,
                     duration=1
                 )
-
-            elif selected_type == "Cosine":
-
+            else:
                 signal = Signal.cosine_signal(
                     amplitude=a,
                     phase=theta,
@@ -935,14 +640,8 @@ class DSPApp:
                     duration=1
                 )
 
-            self.signals.append(
-                signal
-            )
-
-            self.signal_listbox.insert(
-                tk.END,
-                signal.name
-            )
+            self.signals.append(signal)
+            self.signal_listbox.insert(tk.END, signal.name)
 
             Plotter.plot_signal(
                 ax=self.ax,
@@ -958,39 +657,152 @@ class DSPApp:
             window,
             text="Generate",
             command=generate
-        ).pack(
-            pady=25
+        ).pack(pady=25)
+
+    # ================================================================
+    # TASK 4 - MOVING AVERAGE
+    # ================================================================
+
+    def apply_moving_average(self):
+        selected_indices = self.signal_listbox.curselection()
+
+        if not selected_indices:
+            messagebox.showwarning(
+                "No Selection",
+                "Please select a signal."
+            )
+            return
+
+        input_signal = self.signals[selected_indices[0]]
+
+        # ask the user to enter the moving-average window size.
+        window_size = simpledialog.askinteger(
+            "Moving Average",
+            "Enter the number of points in the averaging window:",
+            parent=self.root,
+            minvalue=1
         )
 
+        if window_size is None:
+            return
 
-    def clear_plot(self):
+        try:
+            result_signal = input_signal.moving_average(window_size)
+        except ValueError as error:
+            messagebox.showerror("Invalid Window Size", str(error))
+            return
 
-        self.ax.clear()
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
 
-        self.ax.set_title(
-            "Signal"
+        Plotter.plot_signal(
+            ax=self.ax,
+            canvas=self.canvas,
+            signal=result_signal,
+            title=result_signal.name,
+            signal_type=self.display_mode.get()
         )
 
-        self.ax.set_xlabel(
-            "n"
+    # ================================================================
+    # TASK 4 - FIRST DERIVATIVE
+    # ================================================================
+
+    def apply_first_derivative(self):
+        selected_indices = self.signal_listbox.curselection()
+
+        if not selected_indices:
+            messagebox.showwarning(
+                "No Selection",
+                "Please select a signal."
+            )
+            return
+
+        input_signal = self.signals[selected_indices[0]]
+
+        result_signal = input_signal.first_derivative()
+
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
+
+        Plotter.plot_signal(
+            ax=self.ax,
+            canvas=self.canvas,
+            signal=result_signal,
+            title=result_signal.name,
+            signal_type=self.display_mode.get()
         )
 
-        self.ax.set_ylabel(
-            "Amplitude"
+    # ================================================================
+    # TASK 4 - SECOND DERIVATIVE
+    # ================================================================
+
+    def apply_second_derivative(self):
+
+        # Step 1: Get the selected input signal.
+        selected_indices = self.signal_listbox.curselection()
+
+        if not selected_indices:
+            messagebox.showwarning(
+                "No Selection",
+                "Please select a signal."
+            )
+            return
+
+        input_signal = self.signals[selected_indices[0]]
+
+        result_signal = input_signal.second_derivative()
+
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
+
+        Plotter.plot_signal(
+            ax=self.ax,
+            canvas=self.canvas,
+            signal=result_signal,
+            title=result_signal.name,
+            signal_type=self.display_mode.get()
         )
 
-        self.ax.grid(
-            True
+    # ================================================================
+    # TASK 4 - CONVOLUTION
+    # ================================================================
+
+    def apply_convolution(self):
+
+
+        selected_indices = self.signal_listbox.curselection()
+
+        if len(selected_indices) != 2:
+            messagebox.showwarning(
+                "Invalid Selection",
+                "Please select exactly two signals to convolve."
+            )
+            return
+
+        signal1 = self.signals[selected_indices[0]]
+        signal2 = self.signals[selected_indices[1]]
+
+        result_signal = signal1.convolution(signal2)
+
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
+
+        Plotter.plot_signal(
+            ax=self.ax,
+            canvas=self.canvas,
+            signal=result_signal,
+            title=result_signal.name,
+            signal_type=self.display_mode.get()
         )
 
-        self.canvas.draw()
-
-        # ================================================================
-        # TASK 3 - QUANTIZATION
-        # ================================================================
+    # ================================================================
+    # TASK 3 - QUANTIZATION
+    # ================================================================
 
     def open_quantization_window(self):
+
         selected_indices = self.signal_listbox.curselection()
+
         if not selected_indices:
             messagebox.showwarning(
                 "No Selection",
@@ -1012,7 +824,7 @@ class DSPApp:
             container,
             text="Quantization Settings",
             font=("Arial", 14, "bold")
-        ).pack(pady=(0,10))
+        ).pack(pady=(0, 10))
 
         mode_var = tk.StringVar(value="Levels")
 
@@ -1033,16 +845,17 @@ class DSPApp:
             value="Bits"
         ).pack(side="left", padx=20)
 
-        ttk.Label(
-            container,
-            text="Enter Value:"
-        ).pack(anchor="w",  pady=(10, 2))
+        ttk.Label(container, text="Enter Value:").pack(
+            anchor="w",
+            pady=(10, 2)
+        )
 
         val_entry = ttk.Entry(container)
         val_entry.pack(fill="x", pady=2)
         val_entry.focus_set()
 
         def process_quantization():
+
             try:
                 val = int(val_entry.get())
                 if val <= 0:
@@ -1054,16 +867,25 @@ class DSPApp:
                 )
                 return
 
-            if mode_var.get() == "Levels":
-                q_sig, err_sig, encodings = input_signal.quantize(num_levels=val)
-            else:
-                q_sig, err_sig, encodings = input_signal.quantize(num_bits=val)
+            try:
+                if mode_var.get() == "Levels":
+                    q_sig, err_sig, encodings = input_signal.quantize(
+                        num_levels=val
+                    )
+                else:
+                    q_sig, err_sig, encodings = input_signal.quantize(
+                        num_bits=val
+                    )
+            except (ValueError, ZeroDivisionError) as error:
+                messagebox.showerror("Quantization Error", str(error))
+                return
 
             self.signals.extend([q_sig, err_sig])
             self.signal_listbox.insert(tk.END, q_sig.name)
             self.signal_listbox.insert(tk.END, err_sig.name)
 
             self.ax.clear()
+
             Plotter.plot_signal(
                 self.ax,
                 self.canvas,
@@ -1081,26 +903,70 @@ class DSPApp:
                 clear=False
             )
 
+            self.ax.set_title("Quantization Results")
+            self.ax.set_xlabel("n")
+            self.ax.set_ylabel("Amplitude")
+            self.ax.grid(True)
+            self.ax.legend()
+            self.canvas.draw()
+
             enc_win = tk.Toplevel(self.root)
             enc_win.title("Encoded Signal & Quantized Details")
-            enc_win.geometry("400x350")
+            enc_win.geometry("500x350")
 
-            text_area = tk.Text(enc_win, wrap="none")
-            text_area.pack(fill="both", expand=True, padx=10, pady=10)
+            text_frame = ttk.Frame(enc_win)
+            text_frame.pack(fill="both", expand=True, padx=10, pady=10)
 
-            scrollbar = ttk.Scrollbar(text_area, command=text_area.yview)
+            text_area = tk.Text(text_frame, wrap="none")
+            text_area.pack(side="left", fill="both", expand=True)
+
+            scrollbar = ttk.Scrollbar(
+                text_frame,
+                orient="vertical",
+                command=text_area.yview
+            )
+            scrollbar.pack(side="right", fill="y")
             text_area.configure(yscrollcommand=scrollbar.set)
 
-            text_area.insert(tk.END, f"{'Index':<8}\t{'Encoded':<8}\t{'Quantized':<10}\t{'Error':<10}\n",)
-            text_area.insert(tk.END, "-" * 50 + "\n")
-            for idx, enc, q_val, err_val in zip(q_sig.indices, encodings, q_sig.values, err_sig.values):
-                text_area.insert(tk.END, f"{idx:<8.1f}\t{enc:<8}\t{q_val:<10.3f}\t{err_val:<10.3f}\n")
+            text_area.insert(
+                tk.END,
+                f"{'Index':<12}\t{'Encoded':<10}\t{'Quantized':<12}\t{'Error':<12}\n"
+            )
+            text_area.insert(tk.END, "-" * 55 + "\n")
+
+            for idx, enc, q_val, err_val in zip(
+                q_sig.indices,
+                encodings,
+                q_sig.values,
+                err_sig.values
+            ):
+                text_area.insert(
+                    tk.END,
+                    f"{idx:<12.3f}\t{enc:<10}\t{q_val:<12.3f}\t{err_val:<12.3f}\n"
+                )
 
             window.destroy()
-        val_entry.bind("<Return>",lambda event:process_quantization())
+
+        val_entry.bind(
+            "<Return>",
+            lambda event: process_quantization()
+        )
 
         ttk.Button(
             window,
             text="Quantize",
             command=process_quantization
         ).pack(pady=15)
+
+    # ================================================================
+    # CLEAR PLOT
+    # ================================================================
+
+    def clear_plot(self):
+
+        self.ax.clear()
+        self.ax.set_title("Signal")
+        self.ax.set_xlabel("n")
+        self.ax.set_ylabel("Amplitude")
+        self.ax.grid(True)
+        self.canvas.draw()

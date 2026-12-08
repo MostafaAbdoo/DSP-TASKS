@@ -309,3 +309,99 @@ class Signal:
             result_values,
             name=f"Convolution ({self.name}, {other_signal.name})"
         )
+
+    # ================================================================
+    # TASK 5 - DFT & IDFT
+    # ================================================================
+
+    @staticmethod
+    def _dft_core(samples, inverse=False):
+        """
+        DFT:  X[k] = sum_{n=0}^{N-1} x[n] * exp(-j * 2*pi * k * n / N)
+        IDFT: x[n] = (1/N) * sum_{k=0}^{N-1} X[k] * exp(+j * 2*pi * k * n / N)
+        """
+        x = np.asarray(samples, dtype=np.complex128)
+        n_samples = x.size
+        if n_samples == 0:
+            raise ValueError("this signal is empty signal.")
+
+        n = np.arange(n_samples, dtype=np.float64)[:, None]
+        k = np.arange(n_samples, dtype=np.float64)[None, :]
+
+        sign = 1.0 if inverse else -1.0
+        angle = sign * 2.0 * np.pi * (n @ k) / n_samples
+        eangle = np.exp(1j * angle)
+
+        if inverse:
+            # x[n] = (1/N) * sum_k X[k] * exp(+j*2*pi*k*n/N)
+            result = (eangle @ x) / n_samples
+            return np.real_if_close(result, tol=1000)
+        else:
+            # X[k] = sum_n x[n] * exp(-j*2*pi*k*n/N)
+            return x @ eangle
+
+    def dft(self, sampling_frequency, phase_tol=1e-10):
+        #Computes the DFT of this signal given sampling_frequency (Hz).
+
+        if sampling_frequency <= 0:
+            raise ValueError("Sampling frequency (Hz) must be positive.")
+
+        if not self.values:
+            raise ValueError("Cannot apply DFT to an empty signal.")
+
+        result = self._dft_core(self.values, inverse=False)
+        n_samples = len(self.values)
+
+        frequencies = np.arange(n_samples, dtype=np.float64) * (
+                float(sampling_frequency) / n_samples
+        )
+        amplitudes = np.abs(result)
+        cleaned_result = np.where(amplitudes < phase_tol, 0.0, result)
+        phases = np.angle(cleaned_result)
+
+        return {
+            "frequencies": frequencies,
+            "amplitudes": amplitudes,
+            "phases": phases,
+            "result": result,
+            "sampling_frequency": float(sampling_frequency),
+        }
+
+    @classmethod
+    def idft(cls, spectrum, indices=None, name="Reconstructed(IDFT)"):
+
+        #Reconstructs a time/index Signal from complex DFT coefficients
+
+        reconstructed = cls._dft_core(spectrum, inverse=True)
+        n_samples = len(reconstructed)
+
+        if indices is None or len(indices) != n_samples:
+            out_indices = list(range(n_samples))
+        else:
+            out_indices = list(indices)
+
+        out_values = [float(np.real(v)) for v in reconstructed]
+        return cls(indices=out_indices, values=out_values, name=name)
+
+    @classmethod
+    def idft_from_amplitude_phase(cls, amplitudes, phases, indices=None, name="Reconstructed(IDFT)"):
+
+        if len(amplitudes) != len(phases):
+            raise ValueError(
+                "Amplitude and Phase lists must have the same length."
+            )
+
+        if len(amplitudes) == 0:
+            raise ValueError("Amplitude and Phase data cannot be empty.")
+
+        amplitudes = np.asarray(amplitudes, dtype=np.float64)
+        phases = np.asarray(phases, dtype=np.float64)
+
+        # Convert Amplitude and Phase to complex DFT coefficients.
+        spectrum = amplitudes * np.exp(1j * phases)
+
+        return cls.idft(
+            spectrum=spectrum,
+            indices=indices,
+            name=name
+        )

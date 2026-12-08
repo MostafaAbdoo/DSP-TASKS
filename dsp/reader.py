@@ -1,6 +1,7 @@
 import os
 from dsp.signal import Signal
-
+import re
+from docx import Document
 
 class Reader(Signal):
 
@@ -27,3 +28,33 @@ class Reader(Signal):
 
         name = os.path.basename(file_path)
         return Reader(indices, values, name=name)
+    @staticmethod
+    def read_amplitude_phases_docx(file_path):
+        document = Document(file_path)
+        content = []
+        for paragraph in document.paragraphs:
+            content.append(paragraph.text)
+
+        for table in document.tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    content.append(cell.text)
+
+        text = "\n".join(content)
+        numbers = re.findall(
+            r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?",text)
+        numbers = [float(number) for number in numbers]
+        if len(numbers)<3:
+            raise ValueError("Invalid DOCX file format.")
+
+        signal_type = numbers[0]
+        periodic = numbers[1]
+        numer_of_samples = int(numbers[2])
+        data = numbers[3:]
+        if len(data)!=numer_of_samples*2:
+            raise ValueError(
+                "Invalid number of Amplitude and Phase values."
+            )
+        amplitudes = data[0::2]
+        phases = data[1::2]
+        return amplitudes,phases

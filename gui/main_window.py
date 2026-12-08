@@ -7,7 +7,6 @@ from matplotlib.figure import Figure
 from utils.plotting import Plotter
 from dsp.signal import Signal
 
-
 class DSPApp:
 
     def __init__(self, root):
@@ -18,7 +17,7 @@ class DSPApp:
 
         self.signals = []
         self.display_mode = tk.StringVar(value="Discrete")
-
+        self.last_dft_result=None
         self.create_gui()
 
     def create_gui(self):
@@ -41,6 +40,19 @@ class DSPApp:
         menu_bar.add_cascade(
             label="Signal Generation",
             menu=signal_generation_menu
+        )
+        frequency_domain_menu=tk.Menu(menu_bar,tearoff=0)
+        frequency_domain_menu.add_command(
+            label="DFT",
+            command=self.apply_dft
+        )
+        frequency_domain_menu.add_command(
+            label="IDFT",
+            command=self.apply_idft
+        )
+        menu_bar.add_cascade(
+            label="Frequency Domain",
+            menu=frequency_domain_menu
         )
         self.root.config(menu=menu_bar)
 
@@ -248,6 +260,24 @@ class DSPApp:
             column=0,
             sticky="nsew"
         )
+
+    def ensure_signal_axes(self):
+        """ Restores a single time-domain subplot if figure had multiple axes."""
+        if len(self.figure.axes)!=1:
+            self.figure.clear()
+            self.ax = self.figure.add_subplot(111)
+        else:
+            self.ax = self.figure.axes[0]
+    def plot_time_signal(self, signal, title=None):
+        self.ensure_signal_axes()
+        Plotter.plot_signal(
+            ax=self.ax,
+            canvas=self.canvas,
+            signal=signal,
+            title=title or signal.name,
+            signal_type=self.display_mode.get()
+        )
+
 
     # ================================================================
     # TASK 1 - LOAD SIGNAL
@@ -959,6 +989,111 @@ class DSPApp:
         ).pack(pady=15)
 
     # ================================================================
+    # ================================================================
+    # TASK 5 - DFT & IDFT
+    # ================================================================
+
+    def apply_dft(self):
+        selected_indices = self.signal_listbox.curselection()
+
+        if not selected_indices:
+            messagebox.showwarning(
+                "No Selection",
+                "Please select a signal to apply DFT."
+            )
+            return
+
+        input_signal = self.signals[selected_indices[0]]
+        sampling_freq = simpledialog.askfloat(
+            "Sampling Frequency",
+            "Enter the sampling frequency (Fs) in Hz:",
+            parent=self.root,
+            minvalue=1e-9
+        )
+        if sampling_freq is None:
+            return
+        try:
+            dft_data = input_signal.dft(sampling_freq)
+        except ValueError as error:
+            messagebox.showerror("DFT Error", str(error))
+            return
+
+        self.last_dft_result = {
+            "spectrum": dft_data["result"],
+            "indices": list(input_signal.indices),
+            "source_name": input_signal.name,
+            "sampling_frequency": dft_data["sampling_frequency"],
+        }
+
+        freqs = dft_data["frequencies"]
+        amp_signal = Signal(
+            indices=freqs,
+            values=dft_data["amplitudes"],
+            name=f"|X(F)| ({input_signal.name})"
+        )
+        phase_signal = Signal(
+            indices=freqs,
+            values=dft_data["phases"],
+            name=f" degree X(F) ({input_signal.name})"
+        )
+
+        self.figure.clear()
+        ax_amp = self.figure.add_subplot(211)
+        ax_phase = self.figure.add_subplot(212)
+
+        Plotter.plot_signal(
+            ax=ax_amp,
+            canvas=self.canvas,
+            signal=amp_signal,
+            title=f"Frequency vs. Amplitude (Fs = {sampling_freq} Hz)",
+            xlabel="Frequency (Hz)",
+            ylabel="Amplitude",
+            signal_type=self.display_mode.get(),
+            clear=False
+        )
+        Plotter.plot_signal(
+            ax=ax_phase,
+            canvas=self.canvas,
+            signal=phase_signal,
+            title=f"Frequency vs. Phase (Fs = {sampling_freq} Hz)",
+            xlabel="Frequency (Hz)",
+            ylabel="Phase (rad)",
+            signal_type=self.display_mode.get(),
+            clear=False
+        )
+
+        self.figure.tight_layout()
+        self.canvas.draw()
+
+
+
+    def apply_idft(self):
+
+        file_path = filedialog.askopenfilename(
+            title="Select Amplitude and Phase File",
+            filetypes=[("Word Documents","*.docx")]
+        )
+        if not  file_path: return
+
+        try:
+            amplitudes,phases = Reader.read_amplitude_phases_docx(file_path)
+
+            reconstructed_signal = Signal.idft_from_amplitude_phase(
+                amplitudes=amplitudes,
+                phases=phases, name="IDFT Reconstructed Signal"
+            )
+        except Exception as error:
+            messagebox.showerror("IDFT Error", str(error))
+            return
+
+        self.signals.append(reconstructed_signal)
+        self.signal_listbox.insert(tk.END, reconstructed_signal.name)
+        self.plot_time_signal(reconstructed_signal)
+        messagebox.showinfo("IDFT Completed","Signal reconstructed successfully")
+
+
+    # ================================================================
+
     # CLEAR PLOT
     # ================================================================
 

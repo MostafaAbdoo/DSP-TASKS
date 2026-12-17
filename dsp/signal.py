@@ -299,7 +299,6 @@ class Signal:
 
         start_index = self.indices[0] + other_signal.indices[0]
 
-
         result_indices = [
             start_index + i for i in range(output_length)
         ]
@@ -341,7 +340,7 @@ class Signal:
             return x @ eangle
 
     def dft(self, sampling_frequency, phase_tol=1e-10):
-        #Computes the DFT of this signal given sampling_frequency (Hz).
+        # Computes the DFT of this signal given sampling_frequency (Hz).
 
         if sampling_frequency <= 0:
             raise ValueError("Sampling frequency (Hz) must be positive.")
@@ -370,7 +369,7 @@ class Signal:
     @classmethod
     def idft(cls, spectrum, indices=None, name="Reconstructed(IDFT)"):
 
-        #Reconstructs a time/index Signal from complex DFT coefficients
+        # Reconstructs a time/index Signal from complex DFT coefficients
 
         reconstructed = cls._dft_core(spectrum, inverse=True)
         n_samples = len(reconstructed)
@@ -405,3 +404,78 @@ class Signal:
             indices=indices,
             name=name
         )
+
+    # ================================================================
+    # LAB 7 - CORRELATION
+    # ================================================================
+
+    def correlation(self, other_signal):
+        # Direct normalized periodic cross-correlation.
+        # r12(j) = sum_{n=0}^{N-1} x1(n) * x2((n+j) mod N)
+        #          / sqrt(sum x1(n)^2 * sum x2(n)^2)
+        # from 0 .. to N-1
+
+        n = len(self.values)
+        m = len(other_signal.values)
+
+        if n == 0 or m == 0:
+            raise ValueError("Cannot correlate empty signals.")
+
+        if n != m:
+            raise ValueError(
+                f"Signals must have the same length for direct correlation. "
+                f"len(signal1)={n}, len(signal2)={m}"
+            )
+
+        denominator = (sum(v * v for v in self.values) ** 0.5) * (
+            sum(v * v for v in other_signal.values) ** 0.5
+        )
+
+        if denominator == 0:
+            raise ValueError("Cannot normalize correlation for a zero signal.")
+
+        result_indices = []
+        result_values = []
+
+        for j in range(n):
+            value = 0.0
+            for i in range(n):
+                value += self.values[i] * other_signal.values[(i + j) % n]
+
+            result_indices.append(j)
+            result_values.append(value / denominator)
+
+        return Signal(
+            indices=result_indices,
+            values=result_values,
+            name=f"Correlation ({self.name}, {other_signal.name})"
+        )
+
+    def time_delay(self, other_signal, sampling_frequency):
+        # Compute time delay using the lag of maximum correlation.
+        # delay = j / Fs
+
+        if sampling_frequency <= 0:
+            raise ValueError("Sampling frequency must be positive.")
+
+        corr_signal = self.correlation(other_signal)
+
+        max_index = max(
+            range(len(corr_signal.values)),
+            key=lambda i: corr_signal.values[i]
+        )
+        lag = corr_signal.indices[max_index]
+        delay = float(lag) / float(sampling_frequency)
+
+        return delay, lag, corr_signal
+
+    def max_correlation(self, other_signal):
+        # Most of the work are in main_window.py, this function is just a helper to get the maximum correlation value.
+        # Maximum normalized correlation value (used for classification).
+
+        corr_signal = self.correlation(other_signal)
+
+        if not corr_signal.values:
+            raise ValueError("Correlation result is empty.")
+
+        return max(corr_signal.values)

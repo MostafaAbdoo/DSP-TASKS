@@ -1,3 +1,4 @@
+import os
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk, simpledialog
 
@@ -17,7 +18,7 @@ class DSPApp:
 
         self.signals = []
         self.display_mode = tk.StringVar(value="Discrete")
-        self.last_dft_result=None
+        self.last_dft_result = None
         self.create_gui()
 
     def create_gui(self):
@@ -41,7 +42,8 @@ class DSPApp:
             label="Signal Generation",
             menu=signal_generation_menu
         )
-        frequency_domain_menu=tk.Menu(menu_bar,tearoff=0)
+
+        frequency_domain_menu = tk.Menu(menu_bar, tearoff=0)
         frequency_domain_menu.add_command(
             label="DFT",
             command=self.apply_dft
@@ -54,6 +56,29 @@ class DSPApp:
             label="Frequency Domain",
             menu=frequency_domain_menu
         )
+
+        # ============================================================
+        # LAB 7 - CORRELATION
+        # ============================================================
+
+        correlation_menu = tk.Menu(menu_bar, tearoff=0)
+        correlation_menu.add_command(
+            label="Direct Correlation",
+            command=self.apply_correlation
+        )
+        correlation_menu.add_command(
+            label="Time Delay",
+            command=self.compute_time_delay
+        )
+        correlation_menu.add_command(
+            label="Classify Signal",
+            command=self.classify_signal
+        )
+        menu_bar.add_cascade(
+            label="Correlation",
+            menu=correlation_menu
+        )
+
         self.root.config(menu=menu_bar)
 
         control_frame = ttk.Frame(self.root, padding=15)
@@ -263,11 +288,12 @@ class DSPApp:
 
     def ensure_signal_axes(self):
         """ Restores a single time-domain subplot if figure had multiple axes."""
-        if len(self.figure.axes)!=1:
+        if len(self.figure.axes) != 1:
             self.figure.clear()
             self.ax = self.figure.add_subplot(111)
         else:
             self.ax = self.figure.axes[0]
+
     def plot_time_signal(self, signal, title=None):
         self.ensure_signal_axes()
         Plotter.plot_signal(
@@ -278,6 +304,59 @@ class DSPApp:
             signal_type=self.display_mode.get()
         )
 
+    def _read_signal_from_path(self, file_path):
+        # Supports DSP header format and plain value-per-line format.
+        try:
+            with open(file_path, "r", encoding="utf-8-sig") as file:
+                raw_lines = file.readlines()
+        except UnicodeDecodeError:
+            with open(file_path, "r", encoding="latin-1") as file:
+                raw_lines = file.readlines()
+
+        lines = [line.strip() for line in raw_lines if line.strip()]
+
+        if not lines:
+            raise ValueError(f"Signal file is empty: {file_path}")
+
+        # Standard DSP format: signal_type, is_periodic, N, then index value pairs.
+        if len(lines) >= 3 and lines[0] in ("0", "1") and lines[1] in ("0", "1"):
+            try:
+                n = int(float(lines[2]))
+            except ValueError:
+                n = len(lines) - 3
+
+            indices = []
+            values = []
+
+            for line in lines[3:3 + n]:
+                parts = line.split()
+                try:
+                    if len(parts) >= 2:
+                        indices.append(float(parts[0]))
+                        values.append(float(parts[1]))
+                    elif len(parts) == 1:
+                        indices.append(len(indices))
+                        values.append(float(parts[0]))
+                except ValueError:
+                    continue
+
+            name = os.path.basename(file_path)
+            return Signal(indices, values, name=name)
+
+        # Plain format: one value per line.
+        values = []
+        for line in lines:
+            parts = line.split()
+            if not parts:
+                continue
+            try:
+                values.append(float(parts[-1]))
+            except ValueError:
+                continue
+
+        indices = list(range(len(values)))
+        name = os.path.basename(file_path)
+        return Signal(indices, values, name=name)
 
     # ================================================================
     # TASK 1 - LOAD SIGNAL
@@ -298,9 +377,14 @@ class DSPApp:
 
         try:
             signal = Reader.read_signal(file_path)
-        except Exception as error:
-            messagebox.showerror("Load Error", str(error))
-            return
+            if not signal.values:
+                signal = self._read_signal_from_path(file_path)
+        except Exception:
+            try:
+                signal = self._read_signal_from_path(file_path)
+            except Exception as error:
+                messagebox.showerror("Load Error", str(error))
+                return
 
         self.signals.append(signal)
         self.signal_listbox.insert(tk.END, signal.name)
@@ -325,12 +409,17 @@ class DSPApp:
         for file_path in file_paths:
             try:
                 signal = Reader.read_signal(file_path)
-            except Exception as error:
-                messagebox.showerror(
-                    "Load Error",
-                    f"Could not load:\n{file_path}\n\n{error}"
-                )
-                continue
+                if not signal.values:
+                    signal = self._read_signal_from_path(file_path)
+            except Exception:
+                try:
+                    signal = self._read_signal_from_path(file_path)
+                except Exception as error:
+                    messagebox.showerror(
+                        "Load Error",
+                        f"Could not load:\n{file_path}\n\n{error}"
+                    )
+                    continue
 
             self.signals.append(signal)
             self.signal_listbox.insert(tk.END, signal.name)
@@ -619,10 +708,6 @@ class DSPApp:
         sampling_frequency_entry = ttk.Entry(window)
         sampling_frequency_entry.pack(fill="x", padx=20)
 
-        # ============================================================
-        # GENERATE BUTTON
-        # ============================================================
-
         def generate():
 
             try:
@@ -705,7 +790,6 @@ class DSPApp:
 
         input_signal = self.signals[selected_indices[0]]
 
-        # ask the user to enter the moving-average window size.
         window_size = simpledialog.askinteger(
             "Moving Average",
             "Enter the number of points in the averaging window:",
@@ -768,7 +852,6 @@ class DSPApp:
 
     def apply_second_derivative(self):
 
-        # Step 1: Get the selected input signal.
         selected_indices = self.signal_listbox.curselection()
 
         if not selected_indices:
@@ -798,7 +881,6 @@ class DSPApp:
     # ================================================================
 
     def apply_convolution(self):
-
 
         selected_indices = self.signal_listbox.curselection()
 
@@ -989,7 +1071,6 @@ class DSPApp:
         ).pack(pady=15)
 
     # ================================================================
-    # ================================================================
     # TASK 5 - DFT & IDFT
     # ================================================================
 
@@ -1065,22 +1146,22 @@ class DSPApp:
         self.figure.tight_layout()
         self.canvas.draw()
 
-
-
     def apply_idft(self):
 
         file_path = filedialog.askopenfilename(
             title="Select Amplitude and Phase File",
-            filetypes=[("Word Documents","*.docx")]
+            filetypes=[("Word Documents", "*.docx")]
         )
-        if not  file_path: return
+        if not file_path:
+            return
 
         try:
-            amplitudes,phases = Reader.read_amplitude_phases_docx(file_path)
+            amplitudes, phases = Reader.read_amplitude_phases_docx(file_path)
 
             reconstructed_signal = Signal.idft_from_amplitude_phase(
                 amplitudes=amplitudes,
-                phases=phases, name="IDFT Reconstructed Signal"
+                phases=phases,
+                name="IDFT Reconstructed Signal"
             )
         except Exception as error:
             messagebox.showerror("IDFT Error", str(error))
@@ -1089,8 +1170,170 @@ class DSPApp:
         self.signals.append(reconstructed_signal)
         self.signal_listbox.insert(tk.END, reconstructed_signal.name)
         self.plot_time_signal(reconstructed_signal)
-        messagebox.showinfo("IDFT Completed","Signal reconstructed successfully")
+        messagebox.showinfo("IDFT Completed", "Signal reconstructed successfully")
 
+    # ================================================================
+    # LAB 7 - CORRELATION
+    # ================================================================
+
+    def apply_correlation(self):
+        selected_indices = self.signal_listbox.curselection()
+
+        if len(selected_indices) != 2:
+            messagebox.showwarning(
+                "Invalid Selection",
+                "Please select exactly two signals to correlate."
+            )
+            return
+
+        signal1 = self.signals[selected_indices[0]]
+        signal2 = self.signals[selected_indices[1]]
+
+        try:
+            result_signal = signal1.correlation(signal2)
+        except ValueError as error:
+            messagebox.showerror("Correlation Error", str(error))
+            return
+
+        self.signals.append(result_signal)
+        self.signal_listbox.insert(tk.END, result_signal.name)
+
+        self.plot_time_signal(result_signal)
+
+    def compute_time_delay(self):
+        selected_indices = self.signal_listbox.curselection()
+
+        if len(selected_indices) != 2:
+            messagebox.showwarning(
+                "Invalid Selection",
+                "Please select exactly two signals."
+            )
+            return
+
+        signal1 = self.signals[selected_indices[0]]
+        signal2 = self.signals[selected_indices[1]]
+
+        fs = simpledialog.askfloat(
+            "Sampling Frequency",
+            "Enter sampling frequency (Fs) in Hz:",
+            parent=self.root,
+            minvalue=1e-9
+        )
+        if fs is None:
+            return
+
+        try:
+            delay, lag, corr_signal = signal1.time_delay(signal2, fs)
+        except ValueError as error:
+            messagebox.showerror("Correlation Error", str(error))
+            return
+
+        self.signals.append(corr_signal)
+        self.signal_listbox.insert(tk.END, corr_signal.name)
+        self.plot_time_signal(corr_signal)
+
+        messagebox.showinfo(
+            "Time Delay",
+            f"Lag (j) = {lag}\n"
+            f"Fs = {fs} Hz\n"
+            f"Time Delay = {lag} / {fs} = {delay} seconds"
+        )
+
+    def _classify_by_correlation(self, test_signal, class_a_files, class_b_files):
+        if not class_a_files:
+            raise ValueError("No Class A signal files were selected.")
+        if not class_b_files:
+            raise ValueError("No Class B signal files were selected.")
+
+        def avg_max_corr(file_paths):
+            max_values = []
+            last_error = None
+
+            for file_path in sorted(file_paths):
+                try:
+                    template_signal = self._read_signal_from_path(file_path)
+                except Exception as error:
+                    last_error = error
+                    continue
+
+                if not template_signal.values:
+                    continue
+
+                try:
+                    max_values.append(
+                        test_signal.max_correlation(template_signal)
+                    )
+                except Exception as error:
+                    last_error = error
+                    continue
+
+            if not max_values:
+                if last_error is not None:
+                    raise ValueError(
+                        f"No valid signal files could be read. Last error: {last_error}"
+                    )
+                raise ValueError("No valid signal files could be read.")
+
+            return sum(max_values) / len(max_values)
+
+        avg_a = avg_max_corr(class_a_files)
+        avg_b = avg_max_corr(class_b_files)
+
+        if avg_a >= avg_b:
+            result = "Class A"
+        else:
+            result = "Class B"
+
+        return avg_a, avg_b, result
+
+    def classify_signal(self):
+        selected_indices = self.signal_listbox.curselection()
+
+        if len(selected_indices) != 1:
+            messagebox.showwarning(
+                "No Selection",
+                "Please select one test signal to classify."
+            )
+            return
+
+        test_signal = self.signals[selected_indices[0]]
+
+        class_a_files = filedialog.askopenfilenames(
+            title="Select Class A Signal Files",
+            filetypes=[
+                ("Text Files", "*.txt"),
+                ("All Files", "*.*")
+            ]
+        )
+        if not class_a_files:
+            return
+
+        class_b_files = filedialog.askopenfilenames(
+            title="Select Class B Signal Files",
+            filetypes=[
+                ("Text Files", "*.txt"),
+                ("All Files", "*.*")
+            ]
+        )
+        if not class_b_files:
+            return
+
+        try:
+            avg_a, avg_b, result = self._classify_by_correlation(
+                test_signal,
+                class_a_files,
+                class_b_files
+            )
+        except Exception as error:
+            messagebox.showerror("Classification Error", str(error))
+            return
+
+        messagebox.showinfo(
+            "Classification Result",
+            f"Average max correlation (Class A): {avg_a:.6f}\n"
+            f"Average max correlation (Class B): {avg_b:.6f}\n\n"
+            f"Result: The signal belongs to {result}."
+        )
 
     # ================================================================
 

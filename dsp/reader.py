@@ -13,21 +13,52 @@ class Reader(Signal):
         indices = []
         values = []
 
-        with open(file_path, "r", encoding="utf-8") as file:
-            for line in file:
-                parts = line.split()
-                # Skip blank lines or single-number header lines
-                if len(parts) < 2:
+        try:
+            with open(file_path, "r", encoding="utf-8-sig") as file:
+                lines = file.readlines()
+        except UnicodeDecodeError:
+            with open(file_path, "r", encoding="latin-1") as file:
+                lines = file.readlines()
+
+        for line in lines:
+            parts = line.split()
+            # Skip blank lines or single-number header lines
+            if len(parts) < 2:
+                continue
+
+            try:
+                indices.append(float(parts[0]))
+                values.append(float(parts[1]))
+            except ValueError:
+                continue
+
+        # Fallback for plain value-per-line files (e.g. Lab 7 class/test signals).
+        if not values:
+            indices = []
+            for line in lines:
+                line = line.strip()
+                if not line:
                     continue
 
+                parts = line.split()
                 try:
-                    indices.append(float(parts[0]))
-                    values.append(float(parts[1]))
+                    if len(parts) == 1:
+                        values.append(float(parts[0]))
+                        indices.append(len(indices))
+                    else:
+                        # Try index/value pair first, then fallback to last numeric token.
+                        try:
+                            indices.append(float(parts[0]))
+                            values.append(float(parts[1]))
+                        except ValueError:
+                            values.append(float(parts[-1]))
+                            indices.append(len(indices))
                 except ValueError:
                     continue
 
         name = os.path.basename(file_path)
         return Reader(indices, values, name=name)
+
     @staticmethod
     def read_amplitude_phases_docx(file_path):
         document = Document(file_path)
